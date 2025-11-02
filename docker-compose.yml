@@ -1,0 +1,64 @@
+services:
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: agentic-tobi-n8n
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_BASIC_AUTH_ACTIVE=false
+      - N8N_HOST=n8n
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - NODE_ENV=development
+      - N8N_CORS_ALLOW_ORIGINS=http://localhost:5173
+      - N8N_CORS_ALLOW_METHODS=GET,POST,PUT,DELETE,OPTIONS
+      - N8N_CORS_ALLOW_HEADERS=Content-Type,Authorization
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks:
+      - agentic-net
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: agentic-tobi-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - FASTAPI_ENV=development
+      - BACKEND_HOST=backend
+      - BACKEND_PORT=8000
+    volumes:
+      - ./backend:/app
+    networks:
+      - agentic-net
+    depends_on:
+      - n8n
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: agentic-tobi-frontend
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_URL=http://backend:8000
+      - VITE_N8N_URL=http://n8n:5678
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    networks:
+      - agentic-net
+    depends_on:
+      - backend
+      - n8n
+
+volumes:
+  n8n_data:
+  frontend_node_modules:
+
+networks:
+  agentic-net:
+    driver: bridge
